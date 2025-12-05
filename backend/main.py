@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from schemas import CommitIngestRequest, CommitMemory, SearchRequest, SearchResponse
 from cohere_client import embed_text, summarize_commit, infer_reason, answer_query
-from qdrant_client import ensure_collection, upsert_commit_memory, search_similar
+from qdrant_store import ensure_collection, upsert_commit_memory, search_similar
 
 app = FastAPI(title="Code Memory API")
 
@@ -132,3 +132,9 @@ Reason:
         answer=answer,
         memories=memories
     )
+
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="localhost", port=8000, reload=True)

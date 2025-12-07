@@ -7,17 +7,19 @@ load_dotenv()
 
 COHERE_API_KEY = os.getenv("COHERE_API_KEY")
 EMBED_MODEL = os.getenv("COHERE_EMBED_MODEL", "embed-english-v3.0")
-GEN_MODEL = os.getenv("COHERE_GEN_MODEL", "command-r-plus")
+GEN_MODEL = os.getenv("COHERE_GEN_MODEL", "command-a-03-2025")
 
-co = cohere.Client(api_key=COHERE_API_KEY)
+co = cohere.ClientV2(api_key=COHERE_API_KEY)
 
 
 def embed_text(texts: List[str]) -> List[List[float]]:
     resp = co.embed(
         model=EMBED_MODEL,
-        texts=texts
+        texts=texts,
+        input_type="search_document"
     )
-    return resp.embeddings
+
+    return resp.embeddings.float_
 
 
 def summarize_commit(diff: str, commit_message: str) -> str:
@@ -33,13 +35,14 @@ Diff:
 Write a 2–3 sentence summary that focuses on the purpose and behavior change, 
 not low-level line edits. Don't mention filenames unless important.
 """
-    resp = co.generate(
+    resp = co.chat(
         model=GEN_MODEL,
-        prompt=prompt,
+        messages=[{"role": "user", "content": prompt}],
         max_tokens=200,
         temperature=0.4
     )
-    return resp.generations[0].text.strip()
+
+    return resp.message.content[0].text
 
 
 def infer_reason(diff: str, commit_message: str) -> str:
@@ -55,13 +58,13 @@ Diff:
 Explain WHY this change was made in 2–3 short bullet points.
 Focus on the underlying problem, bug, or goal being addressed.
 """
-    resp = co.generate(
+    resp = co.chat(
         model=GEN_MODEL,
-        prompt=prompt,
+        messages=[{"role": "user", "content": prompt}],
         max_tokens=220,
         temperature=0.5
     )
-    return resp.generations[0].text.strip()
+    return resp.message.content[0].text
 
 
 def answer_query(query: str, contexts: List[str]) -> str:
@@ -84,10 +87,10 @@ Based on these memories, answer the user's question by:
 If you are unsure or there is not enough information, say so clearly.
 Keep the answer under 300 words.
 """
-    resp = co.generate(
+    resp = co.chat(
         model=GEN_MODEL,
-        prompt=prompt,
+        messages=[{"role": "user", "content": prompt}],
         max_tokens=350,
         temperature=0.4
     )
-    return resp.generations[0].text.strip()
+    return resp.message.content[0].text

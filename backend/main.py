@@ -93,9 +93,9 @@ def search_memories(req: SearchRequest):
     context_chunks: list[str] = []
 
     for r in results:
-        payload = r.payload
+        payload = r["payload"]
         cm = CommitMemory(
-            id=str(r.id),
+            id=str(r["id"]),
             repo=payload["repo"],
             commit_hash=payload["commit_hash"],
             author=payload["author"],
@@ -105,7 +105,7 @@ def search_memories(req: SearchRequest):
             diff=payload["diff"],
             changed_files=payload.get("changed_files", []),
             timestamp=datetime.fromisoformat(payload["timestamp"]),
-            score=r.score,
+            score=r["score"],
         )
         memories.append(cm)
 

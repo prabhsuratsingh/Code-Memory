@@ -10,6 +10,7 @@ from qdrant_client.models import (
     FieldCondition,
     MatchValue,
 )
+from qdrant_client.models import PayloadSchemaType
 
 load_dotenv()
 
@@ -27,6 +28,14 @@ client = QdrantClient(
 def ensure_collection(vector_size: int):
     collections = client.get_collections().collections
     if any(c.name == QDRANT_COLLECTION for c in collections):
+        info = client.get_collection(QDRANT_COLLECTION)
+        schema = (info.payload_schema or {})
+        if "repo" not in schema:
+            client.create_payload_index(
+                collection_name=QDRANT_COLLECTION,
+                field_name="repo",
+                field_schema=PayloadSchemaType.KEYWORD,
+            )
         return
 
     client.recreate_collection(
@@ -35,6 +44,11 @@ def ensure_collection(vector_size: int):
             size=vector_size,
             distance=Distance.COSINE
         )
+    )
+    client.create_payload_index(
+        collection_name=QDRANT_COLLECTION,
+        field_name="repo",
+        field_schema=PayloadSchemaType.KEYWORD,
     )
 
 
@@ -66,11 +80,21 @@ def search_similar(
             must=[FieldCondition(key="repo", match=MatchValue(value=repo))]
         )
 
-    result = client.search(
+    response = client.query_points(
         collection_name=QDRANT_COLLECTION,
-        query_vector=vector,
+        query=vector,
         limit=top_k,
         query_filter=qdrant_filter,
         with_payload=True
     )
-    return result
+
+    results = [
+        {
+            "id": p.id,
+            "score": p.score,
+            "payload": p.payload,
+        }
+        for p in response.points
+    ]
+
+    return results
